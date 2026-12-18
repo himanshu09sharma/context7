@@ -9,11 +9,9 @@ import {
 import type { DocsFeedback, UpgradeGuideRequest } from "./experimental-tools.js";
 import {
   DIFF_CODE_TOOL,
-  codeTaskOperation,
   experimentalToolsFromChoice,
   GET_UPGRADE_GUIDE_TOOL,
   type CodeTool,
-  type SourceMode,
   type ExperimentalTool,
   type McpTool,
   type ToolCallOutcome,
@@ -431,20 +429,8 @@ export async function fetchLibraryCode(
   const version = codeVersion(request);
   if (version) params.set("version", version);
   if (request.operation) params.set("operation", request.operation);
-  for (const field of [
-    "scope",
-    "target",
-    "to",
-    "to_path",
-    "max_depth",
-    "max_paths",
-    "include_targets",
-    "view",
-    "include_tests",
-    "generation",
-  ] as const) {
-    if (request[field] !== undefined) params.set(field, String(request[field]));
-  }
+  if (request.scope !== undefined) params.set("scope", request.scope);
+  if (request.target !== undefined) params.set("target", request.target);
   if (request.pattern !== undefined) params.set("pattern", request.pattern);
   if (request.fixed_strings) params.set("fixed_strings", "true");
   if (request.ignore_case) params.set("ignore_case", "true");
@@ -601,13 +587,13 @@ export async function fetchCodeTask(
   taskId: string,
   context: ClientContext,
   tool: CodeTool,
-  method: "GET" | "DELETE" = "GET",
-  mode?: SourceMode
+  method: "GET" | "DELETE" = "GET"
 ): Promise<CodeTaskAnswer> {
   try {
     const url = new URL(`${CONTEXT7_API_BASE_URL}/v2/code/tasks/${encodeURIComponent(taskId)}`);
     const headers = generateHeaders(context);
-    headers["X-Context7-Code-Operation"] = codeTaskOperation(tool, mode);
+    // The code tools send no gated operation; the API checks this on every poll.
+    headers["X-Context7-Code-Operation"] = "legacy";
     const abortSignal = AbortSignal.timeout(API_TIMEOUT_MS);
     return await observeUpstreamRequest(
       "fetch_code",
